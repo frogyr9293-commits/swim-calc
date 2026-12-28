@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Swim Calc</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #121212;
+      --inp: #0b0b0b;
+      --bdr: rgba(255,255,255,0.16);
+      --bdr-hi: rgba(255,255,255,0.36);
+      --fg: #ffffff;
+      --mut: rgba(255,255,255,0.55);
+      --pill: rgba(255,255,255,0.08);
+      --bar: rgba(18,18,18,0.96);
+      --modal-bg: rgba(0,0,0,0.65);
+    }
+    body.light {
+      --bg: #f4f4f6;
+      --card: #ffffff;
+      --inp: #f7f7f9;
+      --bdr: rgba(0,0,0,0.12);
+      --bdr-hi: rgba(0,0,0,0.28);
+      --fg: #111111;
+      --mut: rgba(0,0,0,0.55);
+      --pill: rgba(0,0,0,0.06);
+      --bar: rgba(255,255,255,0.96);
+      --modal-bg: rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: calc(env(safe-area-inset-top, 14px) + 10px) 12px calc(env(safe-area-inset-bottom, 16px) + 88px);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .title { font-size: 19px; font-weight: 500; }
+    .sub { font-size: 12px; color: var(--mut); }
+    .actions { display: flex; gap: 6px; }
+    .btn-top {
+      background: var(--pill);
+      color: var(--fg);
+      border: 1px solid var(--bdr);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .day-btn {
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      border-radius: 12px;
+      padding: 7px 2px;
+      color: var(--fg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 12px;
+    }
+    .day-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 600;
+    }
+    .day-dot { font-size: 9px; opacity: 0.7; }
+    .day-status {
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-lbl { font-size: 13px; color: var(--mut); }
+    .seg { display: flex; gap: 6px; }
+    .seg-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--bdr);
+      background: var(--pill);
+      color: var(--fg);
+      font-size: 12px;
+    }
+    .seg-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 500;
+    }
+    .off-card {
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      border-radius: 18px;
+      padding: 24px 16px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .off-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+    .off-text { font-size: 13px; color: var(--mut); margin-bottom: 14px; }
+    .off-btn {
+      background: var(--pill);
+      color: var(--fg);
+      border: 1px solid var(--bdr-hi);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--bdr);
+      border-radius: 18px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-t { font-size: 15px; font-weight: 500; }
+    .sum { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .cols, .row {
+      display: grid;
+      grid-template-columns: 1.1fr 0.85fr 1fr 1.15fr 30px;
+      gap: 6px;
+      align-items: center;
+    }
+    .cols {
+      font-size: 10px;
+      color: var(--mut);
+      text-align: center;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+    .rows { display: flex; flex-direction: column; gap: 6px; }
+    input {
+      width: 100%;
+      background: var(--inp);
+      border: 1px solid var(--bdr);
+      border-radius: 10px;
+      color: var(--fg);
+      padding: 8px 6px;
+      font-size: 13px;
+      text-align: center;
+      outline: none;
+    }
+    input:focus { border-color: var(--bdr-hi); }
+    .del {
+      width: 30px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--bdr);
+      background: transparent;
+      color: var(--mut);
+      font-size: 14px;
+      padding: 0;
+    }
+    .add {
+      margin-top: 8px;
+      width: 100%;
+      padding: 9px;
+      border-radius: 11px;
+      border: 1px dashed var(--bdr-hi);
+      background: transparent;
+      color: var(--fg);
+      font-size: 13px;
+    }
+    .bar {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(env(safe-area-inset-bottom, 14px) + 8px);
+      background: var(--bar);
+      border: 1px solid var(--bdr-hi);
+      border-radius: 18px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .bar-col { display: flex; flex-direction: column; gap: 2px; }
+    .bar-col.right { text-align: right; border-left: 1px solid var(--bdr); padding-left: 12px; }
+    .bar-l { font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: 0.03em; }
+    .bar-v { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-bg);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 320px;
+      background: var(--card);
+      border: 1px solid var(--bdr-hi);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+    .modal-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+    .modal-text { font-size: 13px; color: var(--mut); margin-bottom: 14px; }
+    .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .m-btn {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--bdr);
+      font-size: 13px;
+      background: var(--pill);
+      color: var(--fg);
+    }
+    .m-btn.danger {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="title">SWIM · CALC</div>
+      <div class="sub" id="activeDayLabel">Понедельник</div>
+    </div>
+    <div class="actions">
+      <button class="btn-top" id="themeBtn" type="button">Светлая</button>
+      <button class="btn-top" id="resetBtn" type="button">Очистить день</button>
+    </div>
+  </div>
+
+  <div class="days" id="daysBar"></div>
+
+  <div class="day-status">
+    <div class="status-lbl">Статус дня:</div>
+    <div class="seg">
+      <button class="seg-btn active" id="stWork" type="button">Рабочий</button>
+      <button class="seg-btn" id="stOff" type="button">Выходной</button>
+    </div>
+  </div>
+
+  <div id="app"></div>
+
+  <div class="bar">
+    <div class="bar-col">
+      <div class="bar-l" id="dayTotalLabel">За день (Пн)</div>
+      <div class="bar-v" id="dayTotal">0 м</div>
+    </div>
+    <div class="bar-col right">
+      <div class="bar-l">Всего за неделю</div>
+      <div class="bar-v" id="weekTotal">0 м</div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal">
+      <div class="modal-title">Очистить этот день?</div>
+      <div class="modal-text">Данные выбранного дня будут сброшены.</div>
+      <div class="modal-btns">
+        <button class="m-btn" id="cancelReset" type="button">Отмена</button>
+        <button class="m-btn danger" id="confirmReset" type="button">Очистить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = [
+      ["mon", "Пн", "Понедельник"],
+      ["tue", "Вт", "Вторник"],
+      ["wed", "Ср", "Среда"],
+      ["thu", "Чт", "Четверг"],
+      ["fri", "Пт", "Пятница"],
+      ["sat", "Сб", "Суббота"],
+      ["sun", "Вс", "Воскресенье"]
+    ];
+    const BLOCKS = [
+      ["warmup", "Разминка"],
+      ["main", "Основная работа"],
+      ["cooldown", "Заминка"]
+    ];
+    const STORAGE_KEY = "swim_calc_v1";
+
+    const emptyDay = (status = "work") => ({
+      status,
+      warmup: [{ d: "", c: "", t: "", s: "" }],
+      main: [{ d: "", c: "", t: "", s: "" }],
+      cooldown: [{ d: "", c: "", t: "", s: "" }]
+    });
+
+    let activeDay = "mon";
+    let week = {
+      mon: {
+        status: "work",
+        warmup: [{ d: "200", c: "1", t: "", s: "к/п" }],
+        main: [{ d: "100", c: "4", t: "1:35", s: "в/с" }],
+        cooldown: [{ d: "200", c: "1", t: "", s: "спина" }]
+      },
+      tue: emptyDay("work"),
+      wed: emptyDay("work"),
+      thu: emptyDay("work"),
+      fri: emptyDay("work"),
+      sat: emptyDay("off"),
+      sun: emptyDay("off")
+    };
+
+    const themeBtn = document.getElementById("themeBtn");
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          week,
+          activeDay,
+          isLight: document.body.classList.contains("light")
+        }));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved.week) {
+          for (const [key] of DAYS) {
+            if (saved.week[key]) week[key] = saved.week[key];
+          }
+        }
+        if (saved.activeDay && week[saved.activeDay]) {
+          activeDay = saved.activeDay;
+        }
+        if (saved.isLight) {
+          document.body.classList.add("light");
+          themeBtn.textContent = "Тёмная";
+        }
+      } catch (e) {}
+    }
+
+    const rowMeters = r => {
+      const d = parseFloat(r.d) || 0;
+      const c = r.c === "" ? (d > 0 ? 1 : 0) : (parseFloat(r.c) || 0);
+      return d * c;
+    };
+
+    const dayMeters = key => {
+      if (week[key].status === "off") return 0;
+      return BLOCKS.reduce((s, [b]) => (
+        s + week[key][b].reduce((acc, r) => acc + rowMeters(r), 0)
+      ), 0);
+    };
+
+    const updateTotals = () => {
+      const cur = week[activeDay];
+      const isOff = cur.status === "off";
+      let dSum = 0;
+      for (const [b] of BLOCKS) {
+        const bSum = isOff ? 0 : cur[b].reduce((acc, r) => acc + rowMeters(r), 0);
+        dSum += bSum;
+        const el = document.getElementById("sum-" + b);
+        if (el) el.textContent = bSum + " м";
+      }
+      const wSum = DAYS.reduce((acc, [k]) => acc + dayMeters(k), 0);
+      const dayInfo = DAYS.find(([k]) => k === activeDay);
+      document.getElementById("activeDayLabel").textContent =
+        dayInfo[2] + " · " + (isOff ? "Выходной" : "Рабочий день");
+      document.getElementById("dayTotalLabel").textContent = "За день (" + dayInfo[1] + ")";
+      document.getElementById("dayTotal").textContent = dSum + " м";
+      document.getElementById("weekTotal").textContent = wSum + " м";
+    };
+
+    const renderDays = () => {
+      const bar = document.getElementById("daysBar");
+      bar.innerHTML = DAYS.map(([k, short]) => {
+        const isOff = week[k].status === "off";
+        const m = dayMeters(k);
+        const tag = isOff ? "вых" : (m > 0 ? m + "м" : "раб");
+        return `
+          <button class="day-btn ${k === activeDay ? "active" : ""}" type="button" data-day="${k}">
+            <span>${short}</span>
+            <span class="day-dot">${tag}</span>
+          </button>
+        `;
+      }).join("");
+      bar.querySelectorAll("[data-day]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeDay = btn.dataset.day;
+          saveState();
+          render();
+        });
+      });
+
+      const st = week[activeDay].status;
+      document.getElementById("stWork").classList.toggle("active", st === "work");
+      document.getElementById("stOff").classList.toggle("active", st === "off");
+    };
+
+    const render = () => {
+      renderDays();
+      const cur = week[activeDay];
+      const app = document.getElementById("app");
+
+      if (cur.status === "off") {
+        app.innerHTML = `
+          <div class="off-card">
+            <div class="off-title">Выходной день</div>
+            <div class="off-text">Тренировка скрыта и не учитывается в объёме недели.</div>
+            <button class="off-btn" id="makeWorkBtn" type="button">Сделать рабочим днём</button>
+          </div>
+        `;
+        document.getElementById("makeWorkBtn").addEventListener("click", () => {
+          week[activeDay].status = "work";
+          saveState();
+          render();
+        });
+        updateTotals();
+        return;
+      }
+
+      app.innerHTML = BLOCKS.map(([b, title]) => `
+        <div class="card">
+          <div class="card-h">
+            <div class="card-t">${title}</div>
+            <div class="sum" id="sum-${b}">0 м</div>
+          </div>
+          <div class="cols">
+            <div>Дист</div><div>Кол-во</div><div>Время</div><div>Стиль</div><div></div>
+          </div>
+          <div class="rows">
+            ${cur[b].map((r, i) => `
+              <div class="row">
+                <input type="number" inputmode="numeric" placeholder="м" value="${r.d}" data-b="${b}" data-i="${i}" data-f="d">
+                <input type="number" inputmode="numeric" placeholder="раз" value="${r.c}" data-b="${b}" data-i="${i}" data-f="c">
+                <input type="text" placeholder="опц." value="${r.t}" data-b="${b}" data-i="${i}" data-f="t">
+                <input type="text" placeholder="стиль" value="${r.s}" data-b="${b}" data-i="${i}" data-f="s">
+                <button class="del" type="button" data-del="${b}" data-i="${i}">×</button>
+              </div>
+            `).join("")}
+          </div>
+          <button class="add" type="button" data-add="${b}">+ Добавить строку</button>
+        </div>
+      `).join("");
+
+      app.querySelectorAll("input").forEach(el => {
+        el.addEventListener("input", e => {
+          const { b, i, f } = e.target.dataset;
+          week[activeDay][b][i][f] = e.target.value;
+          updateTotals();
+          renderDays();
+          saveState();
+        });
+      });
+      app.querySelectorAll("[data-add]").forEach(el => {
+        el.addEventListener("click", e => {
+          week[activeDay][e.target.dataset.add].push({ d: "", c: "1", t: "", s: "" });
+          saveState();
+          render();
+        });
+      });
+      app.querySelectorAll("[data-del]").forEach(el => {
+        el.addEventListener("click", e => {
+          const { del, i } = e.target.dataset;
+          week[activeDay][del].splice(Number(i), 1);
+          saveState();
+          render();
+        });
+      });
+      updateTotals();
+    };
+
+    document.getElementById("stWork").addEventListener("click", () => {
+      week[activeDay].status = "work";
+      saveState();
+      render();
+    });
+    document.getElementById("stOff").addEventListener("click", () => {
+      week[activeDay].status = "off";
+      saveState();
+      render();
+    });
+
+    themeBtn.addEventListener("click", () => {
+      const isLight = document.body.classList.toggle("light");
+      themeBtn.textContent = isLight ? "Тёмная" : "Светлая";
+      saveState();
+    });
+
+    const modal = document.getElementById("confirmModal");
+    document.getElementById("resetBtn").addEventListener("click", () => modal.classList.add("open"));
+    document.getElementById("cancelReset").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("confirmReset").addEventListener("click", () => {
+      const keepStatus = week[activeDay].status;
+      week[activeDay] = emptyDay(keepStatus);
+      modal.classList.remove("open");
+      saveState();
+      render();
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
